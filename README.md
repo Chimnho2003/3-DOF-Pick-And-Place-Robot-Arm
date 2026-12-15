@@ -42,10 +42,6 @@ The drawing labels are in Vietnamese; see the [glossary](docs/Operating_Flow.md#
 
 ## 3D-printed parts
 
-<p align="center">
-  <img src="docs/images/printed_parts.png" alt="Renders of the four 3D-printed parts" width="760">
-</p>
-
 | No. | Part | Original name | Size (mm) | Infill | Files |
 |---|---|---|---|---|---|
 | 1 | Lead-screw support pad | `PADketrucvitmeNEW` | 50 × 50 × 15 | 100 % | [STL](cad/3d/stl/LeadScrew_Support_Pad.stl) · [NX](cad/3d/native/LeadScrew_Support_Pad.prt) |
