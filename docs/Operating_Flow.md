@@ -41,7 +41,7 @@ flowchart TD
 | Y004 | green 1 | `den chay 1` | Lamp: recipe 1 running |
 | Y005 | green 2 | `den chay 2` | Lamp: recipe 2 running |
 | Y006 | Yellow | `den bao dung` | Lamp: stop pressed |
-| Y007 | RL → pump | `bom` | Pump, switched through relay RL |
+| Y007 | RL → pump | `bom` | Air pump (24 VDC compressor), switched through relay RL |
 | Y010 | Valve solenoid | `van xy lanh day` | Push-cylinder valve (extend/retract) |
 | Y011 | Valve solenoid | `van tay kep` | Gripper valve (set = open, reset = close) |
 
