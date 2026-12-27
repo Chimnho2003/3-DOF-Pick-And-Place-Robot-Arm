@@ -28,14 +28,12 @@ A three-degree-of-freedom (3-DOF) robot arm that picks a product and delivers it
 
 ```mermaid
 flowchart TD
-    A["START, part detected by the proximity sensor"] --> B["Air pump ON, home the rotary axis"]
-    B --> C["Home the linear axis"]
-    C --> D["Open the gripper, extend the cylinder"]
-    D --> E["Close the gripper (pick), retract the cylinder"]
-    E --> F["Rotate the arm (3200 pulses)"]
-    F --> G["Move the linear axis (8000 pulses)"]
-    G --> H["Extend the cylinder, open the gripper (place)"]
-    H --> I(["Cycle complete"])
+    A(["START"]) --> B["Home the robot arm"]
+    B --> C["Move the arm to the product"]
+    C --> D["Close the gripper to pick the product"]
+    D --> E["Move the arm to the set position"]
+    E --> F["Open the gripper to place the product"]
+    F --> G(["Cycle complete"])
 ```
 
 The full step-by-step flow is in [`docs/Operating_Flow.md`](docs/Operating_Flow.md). It covers the control architecture, step relays, stop logic, the input/output (I/O) map and the ladder rungs.
