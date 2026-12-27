@@ -1,10 +1,19 @@
-# Operating Flow
+# Operating Flow of the PLC Program
 
-Derived from the final PLC program [`code/plc/Assignment.gxw`](../code/plc/Assignment.gxw) (GX Works2, saved 4 June 2025) and its printout [`Ladder_Printout.pdf`](../code/plc/Ladder_Printout.pdf), cross-checked against the [electrical drawing](../cad/2d/Electrical_Drawing.pdf).
+This document describes how the robot arm runs, step by step. It is derived from the ladder printout ([`Ladder_Printout.pdf`](../code/plc/Ladder_Printout.pdf), 4 June 2025) of the final GX Works2 project ([`Assignment.gxw`](../code/plc/Assignment.gxw)), and cross-checked against the [electrical drawing](../cad/2d/Electrical_Drawing.pdf).
 
-Controller: Mitsubishi FX1N-40MT Programmable Logic Controller (PLC), transistor outputs. Program size: 288 steps, one Program Organization Unit (POU) named `MAIN`.
+## 1. Control architecture
 
-## System block diagram
+| Item | Implementation |
+|---|---|
+| Controller | Mitsubishi FX1N-40MT programmable logic controller (PLC), transistor outputs. One program, `MAIN`, 288 steps |
+| Axis drive | 2 stepper motors + microstep drivers, pulse/direction interface |
+| Pulse outputs | `Y000` = linear axis, `Y001` = rotary axis |
+| Direction | `Y002` = linear axis, `Y003` = rotary axis |
+| Homing | `ZRN` zero-return instruction: 150 Hz search, 100 Hz creep. Home sensors `X007` (rotary) and `X004` (linear) |
+| Positioning | `PLSR` ramped pulse instruction, 1000 ms ramp. Rotary: 3200 pulses, up to 200 Hz. Linear: 8000 pulses, up to 400 Hz |
+| Pneumatics | `Y007` = air pump (through relay RL), `Y010` = push cylinder valve, `Y011` = gripper valve (ON = open, OFF = close) |
+| Operator panel | Buttons: Start 1 `X000`, Start 2 `X001`, Stop `X002`, Emergency stop `X003`. Lamps: `Y004`, `Y005` (running), `Y006` (stop) |
 
 ```mermaid
 flowchart TD
@@ -21,7 +30,49 @@ flowchart TD
     PLC --> LAMP
 ```
 
-## Input/Output (I/O) map
+## 2. Automatic cycle (recipe 1)
+
+```mermaid
+flowchart TD
+    A([Power on]) --> B{"Start 1 pressed (X000)?"}
+    B -- no --> B
+    B -- yes --> C["Cycle latched (M0)<br/>run lamp Y004 ON"]
+    C --> D{"Proximity sensor X010 ON<br/>and no Stop / Emergency stop?"}
+    D -- no --> D
+    D -- yes --> E["Home rotary axis (M0)<br/>air pump Y007 ON<br/>ZRN to sensor X007"]
+    E --> F["Home linear axis (M1)<br/>ZRN to sensor X004"]
+    F --> G["Open gripper Y011 ON, extend cylinder Y010 ON (M2)<br/>wait 2 s (T0)"]
+    G --> H["Close gripper = pick part (M16)<br/>Y011 OFF, wait 2 s (T8)"]
+    H --> I["Retract cylinder (M3)<br/>Y010 OFF, wait 2 s (T1)"]
+    I --> J["Rotate arm (M4)<br/>PLSR 200 Hz, 3200 pulses"]
+    J --> K["Move linear axis (M5)<br/>PLSR 400 Hz, 8000 pulses"]
+    K --> L["Extend cylinder (M6)<br/>Y010 ON, wait 2 s (T2)"]
+    L --> M["Open gripper = place part (M7)<br/>Y011 ON, wait 2 s (T3)"]
+    M --> N["Pump Y007, cylinder Y010 and gripper Y011 OFF<br/>run lamp Y004 OFF"]
+    N --> O(["Cycle complete<br/>ready for next part"])
+```
+
+Each step is a set/reset relay (`M0`…`M7`, `M16`). In a motion step, the completion flag `M8029` resets the current step and sets the next one. In a pneumatic step, a 2 s timer does the same. The direction outputs switch at the start of each move: OFF for homing, ON for the positioning moves.
+
+**Recipe 2** (Start 2, `X001`) is a separate copy of the same nine steps. It uses relays `M8`–`M15` and `M17`, timers `T4`–`T7` and `T9`, and run lamp `Y005`. All its motion and timer values are the same as in recipe 1.
+
+## 3. Safety and stop logic
+
+```mermaid
+flowchart LR
+    S["Stop button<br/>X002"] --> T["Step is paused:<br/>pulse output or step timer stops"]
+    S --> Y["Stop lamp Y006 ON"]
+    E["Emergency stop<br/>X003"] --> T
+    L["Linear limits, outer / inner<br/>X005 / X006"] --> U["Linear steps only (M1, M5):<br/>pulse output stops"]
+    T --> V["Step relay stays set:<br/>the step runs again when the input clears"]
+    U --> V
+```
+
+- Stop and Emergency stop are in series with every step except gripper closing (`M16` / `M17`), which has no stop contact.
+- A stop does not reset the outputs. The pump, cylinder and gripper valves keep their last state.
+- The proximity sensor `X010` is needed only during rotary homing (`M0` / `M8`).
+
+## 4. Input/output (I/O) map
 
 | Address | Device (drawing label) | Ladder comment (Vietnamese) | Function |
 |---|---|---|---|
@@ -45,56 +96,28 @@ flowchart TD
 | Y010 | Valve solenoid | `van xy lanh day` | Push-cylinder valve (extend/retract) |
 | Y011 | Valve solenoid | `van tay kep` | Gripper valve (set = open, reset = close) |
 
-## Main sequence (recipe 1)
+## 5. Ladder rungs
 
-Each step is one internal relay (M0–M7, M16). Every motion rung also needs Stop (X002) and Emergency stop (X003) to be inactive. Timers T0–T9 are 100 ms timers set to K20 = 2.0 s.
+The step numbers are printed at the left of each rung in the ladder printout.
 
-```mermaid
-flowchart TD
-    S([Start 1 pressed, X000]) --> M0
-    M0["M0: home rotary axis<br/>needs proximity sensor X010<br/>ZRN K150 K100, home sensor X007, pulses on Y001"]
-    M0 -->|"homing done (M8029)<br/>pump Y007 ON, reset Y003"| M1
-    M1["M1: home linear axis<br/>needs limits X005 / X006<br/>ZRN K150 K100, DOG sensor X004, pulses on Y000"]
-    M1 -->|"homing done<br/>reset Y002"| M2
-    M2["M2: open gripper (Y011 ON)<br/>extend push cylinder (Y010 ON)"]
-    M2 -->|"T0 = 2 s"| M16
-    M16["M16: close gripper (Y011 OFF), grip part"]
-    M16 -->|"T8 = 2 s"| M3
-    M3["M3: retract push cylinder (Y010 OFF)"]
-    M3 -->|"T1 = 2 s"| M4
-    M4["M4: rotate<br/>PLSR K200 K3200 K1000 on Y001"]
-    M4 -->|"pulses done<br/>set Y003"| M5
-    M5["M5: move linear axis<br/>PLSR K400 K8000 K1000 on Y000<br/>needs limits X005 / X006"]
-    M5 -->|"pulses done<br/>set Y002"| M6
-    M6["M6: extend push cylinder (Y010 ON)"]
-    M6 -->|"T2 = 2 s"| M7
-    M7["M7: open gripper (Y011 ON), release part"]
-    M7 -->|"T3 = 2 s"| E
-    E([Pump, cylinder and gripper valves OFF<br/>cycle ends])
-```
+| Recipe 1 | Recipe 2 | Function |
+|---|---|---|
+| 0 | 145 | Start button sets the first step |
+| 3 | 148 | Home the rotary axis, switch on the pump |
+| 23 | 168 | Home the linear axis |
+| 43–51 | 188–196 | Open the gripper and extend the cylinder |
+| 54–59 | 199–204 | Close the gripper (pick) |
+| 62–69 | 207–214 | Retract the cylinder |
+| 72 | 217 | Rotate the arm |
+| 90 | 235 | Move the linear axis |
+| 110–117 | 255–262 | Extend the cylinder |
+| 120–127 | 265–272 | Open the gripper (place), then switch the outputs off |
+| 133 | 133 | Stop lamp (shared) |
+| 135 | 278 | Run lamp |
 
-Instruction parameters:
+> **Note.** The program gives pulse counts only. The microstep setting is not in the project files, so the moves are not converted to degrees or millimetres here.
 
-- `ZRN K150 K100 Xn Yn` (zero return): homing speed 150 Hz, creep speed 100 Hz, near-point sensor `Xn`, pulse output `Yn`.
-- `PLSR Kf Kn Kt Yn` (pulse output with ramp): maximum frequency `f` Hz, `n` pulses in total, acceleration/deceleration time `t` ms.
-  - Rotary move: 200 Hz, 3200 pulses, 1000 ms ramp.
-  - Linear move: 400 Hz, 8000 pulses, 1000 ms ramp.
-- `M8029` = instruction-complete flag; each motion step advances when it turns on.
-
-The program gives pulse counts only. Microstep and lead-screw settings are not in the files, so pulses are not converted to degrees or millimetres here.
-
-## Recipe 2
-
-Start 2 (X001) runs the same nine steps with relays M8–M15 and M17, timers T4–T7 and T9, and running lamp Y005. In the final program, recipe 2 uses the **same** ZRN, PLSR and timer values as recipe 1 (3200 rotary pulses, 8000 linear pulses, 2 s timers).
-
-## Interlocks and indicators
-
-- **Stop (X002) and Emergency stop (X003):** both sit in series in every motion and valve rung. While either is active, no new homing, pulse or valve step starts.
-- **Linear limits (X005, X006):** in series with linear homing (M1/M9) and the linear move (M5/M13).
-- **Proximity sensor (X010):** required before rotary homing begins, so a cycle starts only when the sensor is active.
-- **Lamps:** Y004 is on while any recipe-1 step (M0–M7, M16) is active; Y005 does the same for recipe 2; Y006 lights while Stop is pressed.
-
-## Glossary for Vietnamese terms
+## 6. Glossary for Vietnamese terms
 
 Ladder comments are Vietnamese without diacritics:
 `chay` start/run · `dung` stop · `khan cap` emergency · `ve home` return home · `xoay`/`quay` rotate · `tinh tien` linear · `tay kep` gripper · `tay gap` gripper arm · `di ra` extend · `thu ve` retract · `mo` open · `dong` close · `tha vat` release part · `van xy lanh day` push-cylinder valve · `bom` pump · `den` lamp · `cam bien` sensor · `gioi han ngoai/trong` outer/inner limit.
