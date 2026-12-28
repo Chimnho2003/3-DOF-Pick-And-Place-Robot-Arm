@@ -90,7 +90,7 @@ Sliced in Ultimaker Cura 5.7.2 (Marlin G-code): 0.15 mm layer height, 235 °C no
 |---|---|
 | Controller | Mitsubishi FX1N-40MT PLC (transistor outputs), OMRON LY2N-DC24 relay |
 | PLC software | GX Works2, ladder diagram |
-| Motion | 2 × Nidec KH56KM2U027A stepper motors (NEMA 23, 1.8°/step) with microstep drivers; lead screw (200 mm), GT2 pulleys and timing belt |
+| Motion | 2 × stepper motors (NEMA 23, 1.8°/step) with microstep drivers TB6600; lead screw (300 mm), GT2 pulleys and timing belt |
 | Pneumatics | Airtac TN10X40S push cylinder (40 mm stroke), Airtac HFK16 parallel gripper, 2 × 4V210-06 5/2 solenoid valves, 24 VDC air compressor |
 | Electrical drawing | AutoCAD |
 | 3D modelling | Siemens NX 12 |
@@ -115,22 +115,11 @@ cad/
   3d/gcode_cura_5.7.2.zip    sliced print files
 ```
 
-## How to open the files
-
-| File type | Software |
-|---|---|
-| `.gxw` | Mitsubishi GX Works2 |
-| `.prt` | Siemens NX 12 or newer |
-| `.stl` | Any 3D viewer (GitHub previews it in the browser) |
-| `.gcode` | Ultimaker Cura or any G-code viewer |
-
 ## Notes
 
 - The report was written in Vietnamese and translated to English. Text inside its images (structure diagram, wiring diagram, ladder screenshots) stays in Vietnamese.
 - Translation fixes: section "1.2.5" renumbered to 1.2.3 (gap in the original), lead-screw pitch "6 nm" corrected to 6 mm, and valve specification lines removed from the table of contents.
 - Text inside the electrical drawing and the ladder comments is Vietnamese; a glossary is in [`docs/Operating_Flow.md`](docs/Operating_Flow.md#6-glossary-for-vietnamese-terms).
-- In the final program, recipe 2 uses the same motion values as recipe 1.
-- The program gives pulse counts only; microstep and lead-screw settings are not part of these files, so no conversion to degrees or millimetres is given.
 
 ## Author
 
