@@ -82,7 +82,7 @@ The drawing labels are in Vietnamese; see the [glossary](docs/Operating_Flow.md#
 | 3 | Workpiece holder | `gia do phoi` | 90 × 50 × 160 | 30 % | [STL](cad/3d/stl/Workpiece_Holder.stl) · [NX](cad/3d/native/Workpiece_Holder.prt) |
 | 4 | Pneumatic valve box | `hop dung van khi` | 86 × 41 × 60 | 20 % | [STL](cad/3d/stl/Pneumatic_Valve_Box.stl) · [NX](cad/3d/native/Pneumatic_Valve_Box.prt) |
 
-Sliced in Ultimaker Cura 5.7.2 (Marlin G-code): 0.15 mm layer height, 235 °C nozzle, 50 °C bed. The G-code files are in [`cad/3d/gcode_cura_5.7.2.zip`](cad/3d/gcode_cura_5.7.2.zip).
+Print settings (Ultimaker Cura 5.7.2): 0.15 mm layer height, 235 °C nozzle, 50 °C bed.
 
 ## Tech stack
 
@@ -112,7 +112,6 @@ cad/
   2d/Electrical_Drawing.pdf  wiring diagram
   3d/native/                 Siemens NX 12 parts (.prt)
   3d/stl/                    STL meshes
-  3d/gcode_cura_5.7.2.zip    sliced print files
 ```
 
 ## Notes
